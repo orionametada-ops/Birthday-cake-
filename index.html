@@ -1,0 +1,1031 @@
+<title>Roti Bulat untuk Nara</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@500;700&display=swap">
+<style>
+/* Konsep: meja dapur bergaris merah muda. Kue bertingkat, roti bulat, croissant, lalu bingkisan, satu per satu.
+   Tampilan tunggal (hangat) dengan sengaja, jadi semua warna ditulis eksplisit lewat token. */
+:root {
+  --cloth: #fbf0e1;
+  --check: rgba(226, 120, 140, .26);
+  --ink: #3b2420;
+  --ink-soft: #7a5a52;
+  --paper: #fffaf1;
+  --rose: #d4506a;
+  --rose-deep: #b23a54;
+  --butter: #f2c14e;
+  --pan-a: #3a3230;
+  --pan-b: #1d1817;
+  --f-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --f-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--cloth);
+  background-image:
+    repeating-linear-gradient(90deg, var(--check) 0 32px, transparent 32px 64px),
+    repeating-linear-gradient(0deg, var(--check) 0 32px, transparent 32px 64px);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  min-height: 100vh;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+.app { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+.label {
+  background: var(--paper); border-radius: 6px; padding: 8px 22px 9px; text-align: center;
+  box-shadow: 0 3px 0 rgba(120, 60, 50, .12), 0 8px 18px rgba(120, 60, 50, .12);
+  transform: rotate(-1.2deg);
+}
+.label h1 { font-family: var(--f-display); font-weight: 600; font-size: 1.35rem; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.label p { margin: 0; font-family: var(--f-hand); font-size: 1.25rem; color: var(--rose-deep); line-height: 1.1; }
+
+.status { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; flex-wrap: wrap; min-height: 32px; }
+.steps { display: flex; gap: 6px; padding: 0; margin: 0; list-style: none; flex-wrap: wrap; }
+.steps li { font-family: var(--f-display); font-size: .82rem; padding: 4px 11px; border-radius: 99px; background: rgba(255, 250, 241, .7); color: var(--ink-soft); border: 1.5px solid transparent; transition: background .3s, color .3s; }
+.steps li.on { background: var(--rose); color: #fff; }
+.steps li.done { background: var(--paper); color: var(--ink); border-color: rgba(212, 80, 106, .35); }
+.count { font-family: var(--f-display); font-size: .9rem; color: var(--rose-deep); background: var(--paper); padding: 4px 12px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.count[hidden] { display: none; }
+
+.stagearea { display: grid; width: 100%; }
+.scene { grid-area: 1 / 1; width: 100%; min-width: 0; }
+.scene[hidden] { display: none; }
+
+/* ---------- kue tampak atas ---------- */
+.cakewrap { position: relative; width: 100%; aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; transition: transform 1.5s cubic-bezier(.6, 0, .3, 1), opacity 1.2s ease-in; }
+.cakewrap.away { transform: scale(.28) translateY(-60%); opacity: 0; pointer-events: none; }
+.plate { position: absolute; inset: 1%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fffdf8 0 64%, #efe3d4 65% 100%); box-shadow: 0 22px 30px -6px rgba(70, 25, 20, .4), inset 0 0 0 6px #fff, inset 0 0 0 8px rgba(0, 0, 0, .05); }
+.plate::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 2px dashed rgba(212, 80, 106, .28); }
+.cake, .tier { border-radius: 50%; transform: scale(0); opacity: 0; background: radial-gradient(circle at 30% 26%, rgba(255, 244, 214, .7) 0 8%, transparent 30%), radial-gradient(circle at 50% 50%, #f4d091, #d89f56 90%); box-shadow: 0 12px 18px rgba(90, 40, 20, .38); }
+.cake { position: absolute; inset: 12%; }
+.tier { position: absolute; left: 50%; top: 50%; aspect-ratio: 1; margin: 0; }
+.t2 { width: 68%; transform: translate(-50%, -50%) scale(0); background: radial-gradient(circle at 30% 26%, rgba(255, 244, 214, .7) 0 8%, transparent 30%), radial-gradient(circle at 50% 50%, #e8b873, #c78a43 90%); }
+.t3 { width: 38%; transform: translate(-50%, -50%) scale(0); background: radial-gradient(circle at 30% 26%, rgba(255, 244, 214, .7) 0 8%, transparent 30%), radial-gradient(circle at 50% 50%, #dba35c, #b97a36 90%); }
+.cake.in { animation: cakein .6s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+.tier.in { animation: tierin .6s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+@keyframes cakein { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes tierin { from { transform: translate(-50%, -50%) scale(.2) translateY(-60%); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.cake canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; z-index: 1; }
+.ring { position: absolute; left: 50%; top: 50%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; opacity: 0; transition: opacity .4s; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .6), 0 7px 10px rgba(150, 70, 80, .35), inset 0 -10px 20px rgba(215, 120, 140, .22); }
+.ring.in { opacity: 1; }
+.ring1 { width: 100%; box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .6), inset 0 -12px 24px rgba(215, 120, 140, .28); }
+.ring2 { width: 68%; } .ring3 { width: 38%; }
+.spots { position: absolute; inset: 0; z-index: 3; }
+.spot { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: 50%; }
+.spot:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
+.spot.ghost { border: 2px dashed rgba(212, 80, 106, .75); background: rgba(255, 255, 255, .45); animation: ghost 1.6s ease-in-out infinite; }
+@keyframes ghost { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.1); } }
+.spot i, .spot u { display: block; text-decoration: none; }
+.dollop { width: 100%; height: 100%; border-radius: 50%; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); box-shadow: 0 3px 5px rgba(150, 40, 70, .38);
+  background: radial-gradient(circle at 50% 50%, #ff7f9a 0 14%, transparent 15%), repeating-conic-gradient(#ffb8c7 0 15deg, #ff93ab 15deg 30deg); }
+.berry { position: relative; width: 100%; height: 108%; border-radius: 50% 50% 46% 46% / 38% 38% 62% 62%; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); box-shadow: 0 3px 5px rgba(120, 20, 40, .4);
+  background: radial-gradient(circle at 30% 52%, #ffe3a8 0 4%, transparent 5%), radial-gradient(circle at 68% 50%, #ffe3a8 0 4%, transparent 5%), radial-gradient(circle at 50% 70%, #ffe3a8 0 4%, transparent 5%), radial-gradient(circle at 42% 38%, #ffe3a8 0 3.5%, transparent 4.5%), radial-gradient(circle at 35% 28%, #ff7b8b, #d3203e 72%); }
+.berry::before { content: ""; position: absolute; left: 22%; right: 22%; top: -8%; height: 22%; border-radius: 50% 50% 40% 40%; background: #4ea35a; }
+.candle { position: absolute; left: 50%; bottom: 38%; width: 36%; height: 190%; transform: translateX(-50%); border-radius: 3px; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1);
+  background: repeating-linear-gradient(35deg, #fff 0 6px, #7fc4f0 6px 12px); box-shadow: 0 2px 3px rgba(0, 0, 0, .25); }
+.spot .flame { display: none; position: absolute; left: -30%; bottom: 100%; width: 160%; height: 40%; margin-bottom: 2px; transform-origin: 50% 100%;
+  border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%; background: radial-gradient(circle at 50% 70%, #fffbd0, #ffb62e 60%, #ff7a18); box-shadow: 0 0 14px 5px rgba(255, 190, 60, .6); }
+.spot.lit .flame { display: block; animation: flick .22s ease-in-out infinite alternate; }
+@keyframes flick { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(.9, 1.12) rotate(3deg); } }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+.tool { position: absolute; left: 0; top: 0; width: 19%; pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 3; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .35)); }
+.tool.show { opacity: 1; }
+.tool svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 80% 85%; transition: transform .2s; }
+.tool.pouring svg { transform: rotate(-38deg); }
+.tool-pick svg { transform: rotate(20deg); transform-origin: 0 0; }
+.tool-spat { width: 22%; }
+
+/* ---------- kue tampak samping ---------- */
+.sideScene { display: block; }
+.side { width: 100%; height: auto; display: block; overflow: visible; }
+.sideScene.enter { animation: zoomout 1.6s cubic-bezier(.3, .6, .3, 1) both; }
+@keyframes zoomout { from { transform: scale(1.7) translateY(14%); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+.side .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flick .22s ease-in-out infinite alternate; }
+.side .fglow { animation: glowp .5s ease-in-out infinite alternate; }
+@keyframes glowp { from { opacity: .45; } to { opacity: .8; } }
+.side.out .flame, .side.out .fglow { animation: snuff .8s ease-out forwards; }
+@keyframes snuff { from { opacity: 1; } to { opacity: 0; transform: scale(.2) translateY(-60%); } }
+.side .smoke { opacity: 0; }
+.side.out .smoke { animation: smoke 2s ease-out forwards; }
+@keyframes smoke { from { opacity: .6; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
+.side .bunt { transform-box: fill-box; transform-origin: 50% 0; animation: sway 3s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+/* ---------- roti bulat ---------- */
+.panwrap { position: relative; width: 100%; padding: 0 7%; }
+.pan { position: relative; width: 100%; aspect-ratio: 1; border-radius: 9%; padding: 6.5%; background: linear-gradient(145deg, var(--pan-a), var(--pan-b)); box-shadow: 0 22px 30px -6px rgba(70, 25, 20, .45), inset 0 2px 0 rgba(255, 255, 255, .09), inset 0 0 0 5px rgba(0, 0, 0, .25); touch-action: none; user-select: none; -webkit-user-select: none; }
+.pan::before, .pan::after { content: ""; position: absolute; top: 36%; width: 9%; height: 28%; background: linear-gradient(180deg, #b27a43, #7a4a24); border-radius: 14px; box-shadow: 0 6px 10px rgba(0, 0, 0, .3), inset 0 2px 0 rgba(255, 255, 255, .22); }
+.pan::before { left: -7%; } .pan::after { right: -7%; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5%; width: 100%; height: 100%; }
+.cup { position: relative; border-radius: 50%; cursor: pointer; outline: none; background: radial-gradient(circle at 50% 38%, #120d0c 0, #2a2220 68%, #40362f 100%); box-shadow: inset 0 5px 12px rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 255, 255, .07); }
+.cup:focus-visible { box-shadow: inset 0 5px 12px rgba(0, 0, 0, .75), 0 0 0 3px var(--butter); }
+.ball { position: absolute; inset: 7%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 36% 30%, rgba(255, 253, 243, .95) 0 9%, rgba(255, 253, 243, 0) 36%), radial-gradient(circle at 50% 56%, #f7e9c8, #e6cb92 82%);
+  transform: scale(calc((.25 + var(--fill, 0) * .75) * var(--dome, 1))); opacity: calc(var(--fill, 0) * 3); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+.ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: var(--heat, 0); transition: opacity .6s;
+  background: radial-gradient(circle at 36% 28%, rgba(255, 232, 170, .95) 0 7%, rgba(255, 232, 170, 0) 30%), radial-gradient(circle at 62% 66%, rgba(120, 55, 15, .55) 0 5%, transparent 6%), radial-gradient(circle at 30% 62%, rgba(120, 55, 15, .45) 0 4%, transparent 5%), radial-gradient(circle at 68% 34%, rgba(120, 55, 15, .4) 0 3.5%, transparent 4.5%), radial-gradient(circle at 50% 50%, #eaa63f, #b3611a 88%); }
+.ball.sealed { --dome: 1.07; }
+.ball.flip { animation: flip .55s ease; }
+.ball.out { animation: out .6s ease-in forwards; }
+@keyframes flip { 0% { rotate: 0deg; translate: 0 0; } 45% { rotate: 200deg; translate: 0 -9%; } 100% { rotate: 360deg; translate: 0 0; } }
+@keyframes out { 0% { translate: 0 0; opacity: 1; } 35% { translate: 0 -22%; opacity: 1; } 100% { translate: 0 -95%; opacity: 0; } }
+.fill { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; margin: -19% 0 0 -19%; border-radius: 50%; transition: opacity .7s; }
+.fill.cokelat { background: radial-gradient(circle at 35% 30%, #8a5236, #4a2417 70%); }
+.fill.keju { background: radial-gradient(circle at 35% 30%, #fff0a6, #f1b92c 72%); }
+.fill.stroberi { background: radial-gradient(circle at 35% 30%, #ff8aa0, #cf2f52 72%); }
+.fill.drop { animation: drop .35s ease-out; }
+.ball.sealed .fill { opacity: 0; }
+@keyframes drop { from { transform: translateY(-90%) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+.cup.ready::after, .piece.ready::after { content: "\2665"; position: absolute; top: 6%; right: 12%; color: #ffd0da; font-size: clamp(.8rem, 4vw, 1.2rem); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); animation: bob 1.4s ease-in-out infinite; pointer-events: none; }
+.cup.ready .ball { box-shadow: 0 0 10px 3px rgba(255, 205, 100, .75); }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 205, 100, .55); } 50% { box-shadow: 0 0 0 9px rgba(255, 205, 100, 0); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* ---------- croissant ---------- */
+.tray { position: relative; width: 100%; aspect-ratio: 1.1; border-radius: 7%; padding: 6%; background: linear-gradient(145deg, #c9ccd2, #8e939c); box-shadow: 0 22px 30px -6px rgba(70, 25, 20, .45), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 0 0 5px rgba(0, 0, 0, .12); }
+.parch { width: 100%; height: 100%; border-radius: 4%; background: #f6ead3; box-shadow: inset 0 0 0 1px rgba(150, 110, 60, .25), inset 0 6px 14px rgba(150, 110, 60, .18); padding: 3%; }
+.cgrid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); gap: 2%; width: 100%; height: 100%; }
+.piece { position: relative; cursor: pointer; outline: none; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+.piece:focus-visible { box-shadow: 0 0 0 3px var(--butter); }
+.piece svg { width: 100%; height: auto; max-height: 100%; display: block; overflow: visible; }
+.piece .tri, .piece .cro, .piece .fc { transform-box: fill-box; transform-origin: center; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .5s; }
+.piece .cro { opacity: 0; transform: scale(.5) rotate(-20deg); }
+.piece.rolled .cro { opacity: 1; transform: none; }
+.piece.rolled .tri { opacity: 0; transform: scale(.5) rotate(20deg); }
+.piece .fc { opacity: 0; }
+.piece.filled .fc { opacity: 1; animation: drop .35s ease-out; }
+.piece .gold { opacity: var(--heat, 0); transition: opacity 3s linear; }
+.piece.out { animation: out .6s ease-in forwards; }
+.piece.ready svg { animation: glowf 1.4s ease-in-out infinite; }
+@keyframes glowf { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.tray.baking::after { content: ""; position: absolute; inset: 0; border-radius: 7%; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(255, 150, 30, .5), rgba(255, 90, 20, .12) 70%); animation: oven 1s ease-in-out infinite alternate; }
+@keyframes oven { from { opacity: .45; } to { opacity: 1; } }
+
+/* ---------- bingkisan ---------- */
+.gift:focus { outline: none; }
+.gift { width: 100%; height: auto; display: block; overflow: visible; cursor: pointer; }
+.gift .lid { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.1s cubic-bezier(.5, 0, .3, 1), opacity 1s .2s; }
+.gift .bow { transform-box: fill-box; transform-origin: 50% 70%; animation: wiggle 1.8s ease-in-out infinite; }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) scale(1.03); } 75% { transform: rotate(4deg) scale(1.03); } }
+.gift.opened .bow { animation: none; }
+.gift.opened .lid { transform: translateY(-130px) rotate(-8deg); opacity: 0; }
+.gift .item { transition: transform 1.6s cubic-bezier(.3, 1.2, .4, 1) .5s; transform: translateY(100px); }
+.gift.opened .item { transform: none; }
+.gift .glow { opacity: 0; transition: opacity 1.5s .6s; }
+.gift.opened .glow { opacity: 1; }
+.gift .rose { transform-box: fill-box; transform-origin: 50% 60%; transform: scale(.3); }
+.gift.opened .rose { transform: scale(1); transition: transform 2.2s cubic-bezier(.3, 1.3, .4, 1) 1.4s; }
+.gift .spark { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.gift.opened .spark { animation: twinkle 1.8s ease-in-out infinite; animation-delay: calc(var(--d, 0) * 1s + 2s); }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(1); } }
+
+/* ---------- komponen bersama ---------- */
+.hint { min-height: 2.9em; display: flex; align-items: center; justify-content: center; text-align: center; max-width: 420px; background: var(--paper); border-radius: 14px; padding: 9px 16px; font-weight: 600; font-size: .95rem; line-height: 1.35; box-shadow: 0 6px 14px rgba(120, 60, 50, .12); text-wrap: balance; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: .85rem; font-weight: 700; color: var(--ink-soft); min-height: 1.6em; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.legend .cokelat { background: #5a2e1f; } .legend .keju { background: #f1b92c; } .legend .stroberi { background: #cf2f52; } .legend .pistachio { background: #8fb257; }
+.legend[hidden] { display: none; }
+.act { align-self: center; }
+.act[hidden] { display: none; }
+
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgba(70, 30, 30, .55); overflow-y: auto; }
+.overlay[hidden] { display: none; }
+.card { width: 100%; max-width: 380px; background: var(--paper); border-radius: 18px; padding: 26px 24px 22px; text-align: center; box-shadow: 0 24px 50px rgba(60, 20, 20, .4); animation: rise .4s cubic-bezier(.3, 1.3, .5, 1); margin: auto; }
+@keyframes rise { from { transform: translateY(24px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
+.eyebrow { font-family: var(--f-display); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 6px; }
+.card h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.7rem; margin: 0 0 10px; text-wrap: balance; }
+.card p { margin: 0 0 18px; line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.msg { font-family: var(--f-hand); font-weight: 700; font-size: 1.85rem; line-height: 1.2; color: var(--ink); margin: 6px 0 20px !important; text-wrap: balance; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .82rem; padding: 3px 12px; border-radius: 99px; background: rgba(212, 80, 106, .12); color: var(--rose-deep); margin-bottom: 8px; }
+.chip:empty { display: none; }
+.btn { font-family: var(--f-display); font-size: 1.05rem; font-weight: 500; color: #fff; background: var(--rose); border: 0; border-radius: 99px; padding: 11px 26px; cursor: pointer; box-shadow: 0 4px 0 var(--rose-deep); transition: transform .1s, box-shadow .1s; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--rose-deep); }
+.btn:focus-visible { outline: 3px solid var(--butter); outline-offset: 3px; }
+.btn.ghost { background: transparent; color: var(--rose-deep); box-shadow: inset 0 0 0 2px var(--rose); margin-top: 10px; }
+.btn.ghost:active { transform: none; }
+.all { text-align: left; margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.all li { font-family: var(--f-hand); font-weight: 500; font-size: 1.3rem; line-height: 1.15; padding: 6px 12px; background: rgba(212, 80, 106, .08); border-radius: 10px; }
+
+.letter { max-width: 400px; text-align: left; padding: 30px 28px 24px; background: #fffdf6 repeating-linear-gradient(180deg, transparent 0 31px, rgba(212, 80, 106, .12) 31px 32px); }
+.letter h2 { font-family: var(--f-hand); font-weight: 700; font-size: 2.1rem; color: var(--rose-deep); margin-bottom: 6px; }
+.letter p { font-family: var(--f-hand); font-weight: 500; font-size: 1.45rem; line-height: 32px; color: var(--ink); margin: 0 0 10px; }
+.letter .sign { text-align: right; color: var(--rose-deep); font-weight: 700; margin-bottom: 18px; }
+.letter .btn { display: block; margin: 0 auto; }
+
+.ending { z-index: 25; background: radial-gradient(circle at 50% 30%, #6a1e3a, #2d0c1c 75%); color: #ffe9ee; text-align: center; }
+.ending .inner { position: relative; z-index: 2; max-width: 360px; margin: auto; }
+.ending .big { font-family: var(--f-hand); font-weight: 700; font-size: 2.7rem; line-height: 1.05; margin: 0 0 8px; text-wrap: balance; animation: rise 1.2s ease both; }
+.ending .big2 { font-family: var(--f-display); font-size: 1.5rem; color: #ffb8c8; margin: 0 0 14px; animation: rise 1.2s .6s ease both; }
+.ending .sub { font-family: var(--f-hand); font-size: 1.5rem; margin: 0 0 24px; color: #ffd9e1; animation: rise 1.2s 1.2s ease both; }
+.ending .btns { animation: rise 1.2s 1.8s ease both; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.ending .btn.ghost { color: #ffd9e1; box-shadow: inset 0 0 0 2px #ffb8c8; margin: 0; }
+.hearts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.hearts span { position: absolute; bottom: -40px; color: #ff7f9a; opacity: 0; animation: floatup linear infinite; }
+@keyframes floatup { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .85; } 100% { transform: translateY(-110vh) scale(1.2); opacity: 0; } }
+
+.mute { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); z-index: 40; width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--paper); color: var(--rose-deep); box-shadow: 0 4px 12px rgba(120, 60, 50, .25); }
+.mute:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cake.in, .tier.in, .sideScene.enter, .ending .big, .ending .big2, .ending .sub, .ending .btns { animation: none; }
+  .cake.in { transform: none; opacity: 1; }
+  .tier.in { transform: translate(-50%, -50%); opacity: 1; }
+  .cakewrap, .gift .lid, .gift .item, .gift .rose { transition: none; }
+  .spot.ghost, .spot.lit .flame, .dollop, .berry, .candle, .side .flame, .side .bunt, .gift .bow, .hearts span { animation: none; }
+  .ball, .fill, .card, .piece .gold { transition: none !important; animation: none !important; }
+  .cup.ready::after, .cup.ready .ball, .piece.ready svg, .piece.ready::after { animation: none; }
+  .ball.flip { animation: none; }
+  .ball.out, .piece.out { animation: none; opacity: 0; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="fg-cokelat" cx=".35" cy=".3"><stop offset="0" stop-color="#8a5236"/><stop offset="1" stop-color="#4a2417"/></radialGradient>
+    <radialGradient id="fg-stroberi" cx=".35" cy=".3"><stop offset="0" stop-color="#ff8aa0"/><stop offset="1" stop-color="#cf2f52"/></radialGradient>
+    <radialGradient id="fg-pistachio" cx=".35" cy=".3"><stop offset="0" stop-color="#cfe69a"/><stop offset="1" stop-color="#7da23f"/></radialGradient>
+    <radialGradient id="cro-pale" cx=".4" cy=".3"><stop offset="0" stop-color="#fbeac0"/><stop offset="1" stop-color="#e2c07c"/></radialGradient>
+    <radialGradient id="cro-gold" cx=".4" cy=".3"><stop offset="0" stop-color="#f6c872"/><stop offset=".7" stop-color="#d8913a"/><stop offset="1" stop-color="#a95d1a"/></radialGradient>
+  </defs>
+</svg>
+
+<main class="app">
+  <div class="label">
+    <h1 id="title">Kue Ulang Tahun</h1>
+    <p id="sub"></p>
+  </div>
+
+  <div class="status">
+    <ol class="steps" id="steps"></ol>
+    <div class="count" id="count" aria-live="polite" hidden>Pesan 0/9</div>
+  </div>
+
+  <div class="stagearea">
+    <section class="scene" id="cakeScene">
+      <div class="cakewrap" id="cakewrap" tabindex="0" aria-label="Kue ulang tahun">
+        <div class="plate"></div>
+        <div class="cake" id="cake">
+          <div class="tier t2" id="t2"></div><div class="tier t3" id="t3"></div>
+          <canvas id="cream"></canvas>
+          <div class="ring ring1 in"></div><div class="ring ring2" id="r2"></div><div class="ring ring3" id="r3"></div>
+          <div class="spots" id="spots"></div>
+        </div>
+        <div class="tool tool-spat" id="spatula" aria-hidden="true">
+          <svg viewBox="0 0 100 110"><path d="M6 104L34 70L52 82L22 108Z" fill="#e3e6ea" stroke="#9aa0aa" stroke-width="2" stroke-linejoin="round"/><path d="M46 78L88 22" stroke="#b27a43" stroke-width="9" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene sideScene" id="sideScene" hidden></section>
+
+    <section class="scene" id="breadScene" hidden>
+      <div class="panwrap" id="panwrap">
+        <div class="pan" id="pan"><div class="grid" id="grid"></div></div>
+        <div class="tool tool-pitcher" id="pitcher" aria-hidden="true">
+          <svg viewBox="0 0 100 110"><path d="M18 22h56l-4 66a10 10 0 0 1-10 9H32a10 10 0 0 1-10-9z" fill="#f4efe6"/><path d="M18 22h56l-1 14H19z" fill="#e5ddd0"/><path d="M18 22c-8-2-14 0-16 6 6 0 12 0 16-2z" fill="#f4efe6"/><path d="M74 34c20 0 20 38-2 38" fill="none" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/><ellipse cx="46" cy="25" rx="26" ry="5" fill="#f2dfae"/></svg>
+        </div>
+        <div class="tool tool-pick" id="pick" aria-hidden="true">
+          <svg viewBox="0 0 100 110"><path d="M0 0L52 118" stroke="#d9b27c" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="0" cy="0" r="6" fill="#b88a52"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" id="croScene" hidden>
+      <div class="tray" id="tray"><div class="parch"><div class="cgrid" id="cgrid"></div></div></div>
+    </section>
+
+    <section class="scene" id="giftScene" hidden></section>
+  </div>
+
+  <div class="hint" id="hint" aria-live="polite"></div>
+  <button class="btn act" id="actBtn" type="button" hidden></button>
+  <div class="legend" id="legend" hidden></div>
+</main>
+
+<div class="overlay" id="intro">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <p class="eyebrow">untuk kamu</p>
+    <h2 id="introTitle">Hai, <span data-name></span></h2>
+    <p>Selamat ulang tahun! Bantu aku menyusun dan menghias kuenya dulu, lalu tiup lilinnya. Setelah itu ada roti bulat, croissant isi, dan satu bingkisan kecil yang menunggumu.</p>
+    <button class="btn" id="startBtn" type="button">Mulai</button>
+  </div>
+</div>
+
+<div class="overlay" id="bridge" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="brTitle">
+    <p class="eyebrow" id="brEyebrow"></p>
+    <h2 id="brTitle"></h2>
+    <p id="brText"></p>
+    <button class="btn" id="brBtn" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <p class="eyebrow" id="sheetTitle">Isi rahasia <span id="sheetNo"></span></p>
+    <span class="chip" id="sheetChip"></span>
+    <p class="msg" id="sheetMsg"></p>
+    <button class="btn" id="sheetBtn" type="button">Hap, enak!</button>
+  </div>
+</div>
+
+<div class="overlay" id="letter" hidden>
+  <div class="card letter" role="dialog" aria-modal="true" aria-labelledby="letTitle">
+    <h2 id="letTitle"></h2>
+    <div id="letBody"></div>
+    <p class="sign" id="letSign"></p>
+    <button class="btn" id="letBtn" type="button">Simpan suratnya</button>
+  </div>
+</div>
+
+<div class="overlay ending" id="ending" hidden>
+  <div class="hearts" id="hearts"></div>
+  <div class="inner">
+    <p class="big" id="endBig"></p>
+    <p class="big2" id="endBig2"></p>
+    <p class="sub" id="endSub"></p>
+    <div class="btns">
+      <button class="btn" id="recapBtn" type="button">Baca semua pesan</button>
+      <button class="btn ghost" id="againBtn" type="button">Mulai dari awal</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="recap" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <p class="eyebrow">semua isi rahasia</p>
+    <h2 id="recTitle">Untuk <span data-name></span></h2>
+    <ul class="all" id="all"></ul>
+    <button class="btn" id="recClose" type="button">Tutup</button>
+  </div>
+</div>
+
+<button class="mute" id="muteBtn" type="button" aria-label="Matikan suara" aria-pressed="false">
+  <svg class="on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+  <svg class="off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6m0-6-6 6"/></svg>
+</button>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+/* ===== Ubah isi di sini ===== */
+const NAME = "Nara";
+const BDAY_TITLE = "Selamat ulang tahun, " + NAME + "!";
+const BDAY_MSG = "Semoga semua yang kamu harapkan tahun ini jadi nyata. Ini kue kecil dariku, dan masih ada kejutan lain setelah ini.";
+const MESSAGES = [
+  "Adonan ini kuaduk pelan-pelan, sambil mikirin kamu.",
+  "Terima kasih sudah sabar sama aku.",
+  "Kamu bagian favoritku di hari yang biasa-biasa saja.",
+  "Tanpa kata-kata, cuma pelukan hangat dalam bentuk bulat.",
+  "Tiup dulu ya, masih panas. Tapi kamu tetap lebih hangat.",
+  "Semoga hari ini baik sama kamu, sebaik kamu sama aku.",
+  "Kalau lagi capek, ingat ada aku di sini.",
+  "Satu gigitan kecil, sejuta sayang.",
+  "Aku sayang kamu, " + NAME + ". Selalu."
+];
+const CRO_MESSAGES = [
+  "Dilipat berlapis-lapis, seperti sabarmu menghadapi aku.",
+  "Renyah di luar, lembut di dalam. Kamu juga begitu, dan itu favoritku.",
+  "Kalau lagi lelah, istirahat di sini. Aku tidak ke mana-mana.",
+  "Kamu bikin hal sederhana terasa istimewa.",
+  "Terima kasih sudah memilih aku, lagi dan lagi.",
+  "Satu lagi sebelum bingkisannya. Siap-siap ya, " + NAME + "."
+];
+const LETTER_TITLE = "Untuk " + NAME + ",";
+const LETTER = [
+  "Mawar ini mekar pelan-pelan, tidak terburu-buru, tapi selalu membuat orang berhenti sejenak untuk memandangnya. Begitulah kamu di mataku.",
+  "Terima kasih sudah ada di hari-hariku. Terima kasih untuk tawa, sabar, dan hangat yang kamu bawa tanpa kamu sadari.",
+  "Aku tidak janji semuanya selalu mudah, tapi aku janji tetap di sini dan memilihmu, setiap hari.",
+  "Selamat ulang tahun, sayang. Aku sayang kamu."
+];
+const LETTER_SIGN = "yang selalu sayang kamu";
+const END_BIG = "Selamat ulang tahun, " + NAME;
+const END_BIG2 = "Aku sayang kamu.";
+const END_SUB = "Dari aku, dengan semua yang kubuat untukmu.";
+/* ============================ */
+
+const FILLINGS = ["cokelat", "keju", "stroberi"];
+const FILL_LABEL = { cokelat: "Isi cokelat", keju: "Isi keju", stroberi: "Isi selai stroberi", pistachio: "Isi pistachio" };
+const PLACE_HINTS = ["Ketuk piring untuk menaruh tingkat pertama.", "Ketuk lagi untuk tingkat kedua.", "Sekali lagi, tingkat ketiga di paling atas."];
+const HINTS = {
+  place: PLACE_HINTS[0],
+  cream: "Tahan lalu geser di atas kue untuk mengoles krim.",
+  dollop: "Ketuk lingkaran putus-putus untuk memberi krim hias.",
+  berry: "Sekarang taruh stroberi di tiap lingkaran.",
+  candle: "Ketuk lingkaran untuk menancapkan lilin.",
+  light: "Ketuk tiap lilin untuk menyalakannya.",
+  reveal: "Lihat, kuenya sudah jadi...",
+  wish: "Pejamkan mata, buat satu permohonan, lalu tiup lilinnya.",
+  blow: "Selamat ulang tahun!",
+  pour: "Tahan lalu geser di atas loyang untuk menuang adonan.",
+  fill: "Ketuk tiap bola adonan untuk memberi isi.",
+  bake: "Balik tiap bola dengan tusukan. Ketuk atau geser, dua kali per bola.",
+  pop: "Sudah emas! Ketuk satu bola untuk mengambilnya.",
+  cfill: "Ketuk tiap adonan segitiga untuk memberi isi.",
+  croll: "Ketuk tiap adonan untuk menggulungnya.",
+  coven: "Semua sudah tergulung. Masukkan ke oven.",
+  cbake: "Sedang dipanggang... wanginya sudah sampai sini.",
+  cpop: "Sudah keemasan! Ketuk satu croissant untuk mengambilnya.",
+  gopen: "Ketuk pita untuk membuka bingkisannya.",
+  gview: "Ada yang mekar untukmu.",
+  gread: ""
+};
+const STAGE_MAP = {
+  place: ["cake", 0], cream: ["cake", 1], dollop: ["cake", 2], berry: ["cake", 2], candle: ["cake", 3], light: ["cake", 3], reveal: ["cake", 4], wish: ["cake", 4], blow: ["cake", 4],
+  pour: ["bread", 0], fill: ["bread", 1], bake: ["bread", 2], pop: ["bread", 3],
+  cfill: ["cro", 0], croll: ["cro", 1], coven: ["cro", 2], cbake: ["cro", 2], cpop: ["cro", 3],
+  gopen: ["gift", 0], gview: ["gift", 1], gread: ["gift", 2]
+};
+const GROUPS = { cake: ["Kue", "Krim", "Hias", "Lilin", "Tiup"], bread: ["Tuang", "Isi", "Balik", "Ambil"], cro: ["Isi", "Gulung", "Oven", "Ambil"], gift: ["Buka", "Lihat", "Baca"] };
+const ACT = { wish: "Tiup lilin", coven: "Masukkan ke oven", gview: "Baca surat" };
+const STAGES = ["pour", "fill", "bake", "pop"];
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = (s) => document.querySelector(s);
+const grid = $("#grid"), pan = $("#pan"), panwrap = $("#panwrap");
+const pitcher = $("#pitcher"), pick = $("#pick");
+document.querySelectorAll("[data-name]").forEach((n) => (n.textContent = NAME));
+
+let stage = "intro", cups = [], pressed = false, cardOpen = false, fillCounter = 0, popped = 0, cpopped = 0, sheetAfter = null, bridgeNext = null;
+
+/* ---------- umum ---------- */
+function setLabel(t, s) { $("#title").textContent = t; $("#sub").textContent = s; }
+function showScene(name) {
+  const map = { cake: "cakeScene", side: "sideScene", bread: "breadScene", cro: "croScene", gift: "giftScene" };
+  Object.keys(map).forEach((k) => { $("#" + map[k]).hidden = k !== name; });
+}
+function setLegend(items) {
+  const lg = $("#legend");
+  lg.innerHTML = (items || []).map((i) => '<span><i class="' + i[0] + '"></i>' + i[1] + "</span>").join("");
+  lg.hidden = !(items && items.length);
+}
+function setStage(s) {
+  stage = s;
+  $("#hint").textContent = HINTS[s] || "";
+  const [g, idx] = STAGE_MAP[s];
+  const ol = $("#steps"); ol.innerHTML = "";
+  GROUPS[g].forEach((t, k) => { const li = document.createElement("li"); li.textContent = t; li.className = k < idx ? "done" : k === idx ? "on" : ""; ol.appendChild(li); });
+  $("#count").hidden = !(g === "bread" || g === "cro");
+  setSizzle(s === "bake" ? .05 : s === "pop" ? .03 : 0);
+  const act = $("#actBtn"); act.hidden = !(s in ACT); act.textContent = ACT[s] || "";
+  setLegend(s === "fill" ? [["cokelat", "Cokelat"], ["keju", "Keju"], ["stroberi", "Selai stroberi"]] : s === "cfill" ? [["cokelat", "Cokelat"], ["stroberi", "Stroberi"], ["pistachio", "Pistachio"]] : null);
+  pitcher.classList.remove("show"); pick.classList.remove("show");
+}
+/* ===== Suara romantis (dibuat langsung di browser, tanpa file audio) ===== */
+let ac = null, master, musicBus, sfxBus, verb, noiseBuf, muted = false, musTimer = null, nextBar = 0, barIdx = 0, sizzleTimer = null, lastPour = 0, lastSwish = 0;
+const BEAT = .86, BAR = BEAT * 4;
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const PENT = [72, 74, 76, 79, 81, 84, 88];
+const PROG = [
+  { bass: 36, ch: [60, 64, 67, 71], mel: [[0, 76, 1.5], [1.5, 79, .5], [2, 76, 2]] },
+  { bass: 33, ch: [57, 60, 64, 67], mel: [[0, 72, 1.5], [1.5, 76, .5], [2, 74, 2]] },
+  { bass: 29, ch: [53, 57, 60, 64], mel: [[0, 69, 1], [1, 72, 1], [2, 77, 2]] },
+  { bass: 31, ch: [55, 59, 62, 67], mel: [[0, 74, 1.5], [1.5, 71, .5], [2, 67, 2]] }
+];
+function ensureAudio() {
+  if (ac) { if (ac.state === "suspended") ac.resume(); return ac; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  master = ac.createGain(); master.gain.value = muted ? 0 : 1.7;
+  const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+  const len = Math.floor(ac.sampleRate * 1.8), ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4); }
+  verb = ac.createConvolver(); verb.buffer = ir; const wet = ac.createGain(); wet.gain.value = .2; verb.connect(wet); wet.connect(master);
+  musicBus = ac.createGain(); musicBus.gain.value = .4; musicBus.connect(master);
+  const ms = ac.createGain(); ms.gain.value = .5; musicBus.connect(ms); ms.connect(verb);
+  sfxBus = ac.createGain(); sfxBus.gain.value = 1.5; sfxBus.connect(master);
+  const ss = ac.createGain(); ss.gain.value = .3; sfxBus.connect(ss); ss.connect(verb);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  return ac;
+}
+const ok = () => ac && !muted && ac.state !== "closed";
+function tone(f, t, dur, o) {
+  o = o || {}; const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = o.type || "sine"; osc.frequency.value = f; if (o.detune) osc.detune.value = o.detune;
+  const v = o.vol || .1, a = o.attack || .005;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + Math.max(a + .03, dur));
+  if (o.lp) { const fl = ac.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; osc.connect(fl); fl.connect(g); } else osc.connect(g);
+  g.connect(o.bus || sfxBus); osc.start(t); osc.stop(t + dur + .05);
+}
+function box(f, t, vol, bus, len) {
+  len = len || 1.6; bus = bus || sfxBus;
+  tone(f, t, len, { vol, attack: .003, bus }); tone(f * 2, t, len * .5, { type: "triangle", vol: vol * .25, attack: .003, bus }); tone(f * 3.01, t, .25, { vol: vol * .08, attack: .002, bus });
+}
+function noise(t, dur, o) {
+  o = o || {}; const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const fl = ac.createBiquadFilter(); fl.type = o.type || "bandpass"; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t + dur); fl.Q.value = o.q || 1;
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(o.vol || .05, t + (o.attack || .01)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(o.bus || sfxBus); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+function sizzle(t, dur, vol) {
+  const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2800;
+  const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 5200; pk.gain.value = 6; pk.Q.value = .8;
+  const g = ac.createGain(), n = Math.max(8, Math.floor(dur * 50)), c = new Float32Array(n);
+  for (let k = 0; k < n; k++) { const e = Math.min(1, k / 4, (n - k) / 6); c[k] = e * vol * .9 * (Math.random() < .3 ? .5 + Math.random() * .5 : .12 + Math.random() * .1); }
+  src.connect(hp); hp.connect(pk); pk.connect(g); g.connect(sfxBus);
+  g.gain.setValueCurveAtTime(c, t, dur);
+  src.start(t, Math.random()); src.stop(t + dur + .05);
+}
+function setSizzle(level) {
+  clearInterval(sizzleTimer); sizzleTimer = null;
+  if (level > 0 && ac) sizzleTimer = setInterval(() => { if (ok()) sizzle(ac.currentTime, 1.15, level); }, 1000);
+}
+function duck(sec) {
+  if (!ac) return; const t = ac.currentTime;
+  musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(.12, t, .15); musicBus.gain.setTargetAtTime(.4, t + sec, .8);
+}
+function schedBar(t, i) {
+  const c = PROG[i % 4];
+  tone(mtof(c.bass), t, BAR * .95, { vol: .13, attack: .06, bus: musicBus });
+  c.ch.forEach((n, k) => tone(mtof(n), t, BAR * 1.05, { type: "triangle", vol: .035, attack: BAR * .3, lp: 900, bus: musicBus, detune: k % 2 ? 7 : -7 }));
+  const pat = [0, 1, 2, 3, 2, 1, 2, 3];
+  pat.forEach((p, k) => { const f = mtof(c.ch[p] + 12), tt = t + k * BEAT / 2; tone(f, tt, 1.1, { vol: .04, attack: .003, bus: musicBus }); tone(f * 2, tt, .4, { type: "triangle", vol: .01, attack: .003, bus: musicBus }); });
+  c.mel.forEach(([b, m, d]) => box(mtof(m), t + b * BEAT, .05, musicBus, 1.2 + d * BEAT));
+}
+function startMusic() {
+  if (!ac || musTimer) return;
+  nextBar = ac.currentTime + .25;
+  musTimer = setInterval(() => { while (nextBar < ac.currentTime + 1.8) { schedBar(nextBar, barIdx++); nextBar += BAR; } }, 400);
+}
+const sfx = {
+  chime(n) { if (!ok()) return; const t = ac.currentTime, b = [72, 76, 79][(n || 0) % 3]; box(mtof(b), t, .12); box(mtof(b + 7), t + .09, .08); },
+  pluck() { if (!ok()) return; box(mtof(rnd(PENT)), ac.currentTime, .1, sfxBus, 1.1); },
+  thud() { if (!ok()) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .3); box(mtof(rnd([76, 79, 84])), t + .05, .05, sfxBus, 1); },
+  swish() { if (!ok()) return; const n = performance.now(); if (n - lastSwish < 110) return; lastSwish = n; noise(ac.currentTime, .22, { f: 1800, to: 800, q: .8, vol: .06 }); },
+  pour() { if (!ok()) return; const n = performance.now(); if (n - lastPour < 130) return; lastPour = n; const t = ac.currentTime; noise(t, .26, { type: "lowpass", f: 900, to: 380, vol: .12 }); sizzle(t, .35, .06); },
+  flip() { if (!ok()) return; const t = ac.currentTime; noise(t, .3, { f: 1200, to: 3200, q: .9, vol: .05 }); sizzle(t + .05, .9, .09); box(mtof(rnd([67, 69, 72])), t + .15, .06, sfxBus, .8); },
+  roll() { if (!ok()) return; const t = ac.currentTime; noise(t, .3, { f: 700, to: 1600, q: .7, vol: .05 }); box(mtof(rnd([72, 76])), t + .1, .04, sfxBus, .8); },
+  match() { if (!ok()) return; const t = ac.currentTime; noise(t, .12, { type: "highpass", f: 3000, vol: .06, attack: .003 }); noise(t + .12, .5, { f: 600, q: .8, vol: .03 }); box(mtof(88), t + .12, .045, sfxBus, .7); },
+  pop() { if (!ok()) return; const t = ac.currentTime; sizzle(t, .3, .06); box(mtof(84), t, .11); box(mtof(91), t + .1, .07); box(mtof(96), t + .2, .05); },
+  swell() { if (!ok()) return; const t = ac.currentTime; [60, 64, 67, 72].forEach((n, k) => tone(mtof(n), t, 2.8, { type: "triangle", vol: .05, attack: .7, lp: 1200, detune: k % 2 ? 6 : -6 })); },
+  oven(dur) {
+    if (!ok()) return; const t = ac.currentTime;
+    tone(110, t, dur, { vol: .05, attack: .5 }); tone(165, t, dur, { vol: .03, attack: .6 });
+    noise(t, dur, { type: "lowpass", f: 420, vol: .035, attack: .6 }); sizzle(t + .2, dur - .4, .09);
+    for (let i = 0; i < Math.floor(dur / .7); i++) box(mtof(rnd(PENT) + 12), t + .4 + i * .7, .025, sfxBus, 1);
+  },
+  ding() { if (!ok()) return; const t = ac.currentTime; tone(1760, t, 1.8, { vol: .07, attack: .002 }); tone(2349, t + .02, 1.4, { vol: .04, attack: .002 }); [72, 76, 79, 84].forEach((n, k) => box(mtof(n), t + .5 + k * .16, .06)); },
+  giftOpen() { if (!ok()) return; const t = ac.currentTime; noise(t, .9, { f: 600, to: 3500, q: .6, vol: .05, attack: .2 }); [72, 76, 79, 84, 88, 91].forEach((n, k) => box(mtof(n), t + .4 + k * .24, .06)); },
+  bloom() { if (!ok()) return; const t = ac.currentTime; [60, 64, 67, 71].forEach((n, k) => tone(mtof(n), t, 2.6, { type: "triangle", vol: .04, attack: .6, lp: 1300, detune: k % 2 ? 6 : -6 })); [91, 95, 98, 103].forEach((n, k) => box(mtof(n), t + .6 + k * .35, .035, sfxBus, 2)); },
+  page() { if (!ok()) return; const t = ac.currentTime; noise(t, .3, { f: 3200, to: 1800, q: .7, vol: .04, attack: .02 }); box(mtof(79), t + .2, .04, sfxBus, 1); },
+  ending() {
+    if (!ok()) return; const t = ac.currentTime;
+    [72, 76, 79, 84, 88].forEach((n, k) => box(mtof(n), t + .1 + k * .3, .07, sfxBus, 2));
+  },
+  birthday() {
+    if (!ok()) return; const t = ac.currentTime, B = .62;
+    noise(t, 1.1, { f: 1400, to: 300, q: .6, vol: .09, attack: .15 });
+    const lines = [
+      [67, .75, 67, .25, 69, 1, 67, 1, 72, 1, 71, 2],
+      [67, .75, 67, .25, 69, 1, 67, 1, 74, 1, 72, 2],
+      [67, .75, 67, .25, 79, 1, 76, 1, 72, 1, 71, 1, 69, 2],
+      [77, .75, 77, .25, 76, 1, 72, 1, 74, 1, 72, 2]
+    ];
+    const chords = [[[48, 60, 64, 67], 0], [[43, 59, 62, 67], 0], [[48, 60, 64, 67], 0], [[41, 57, 60, 65], 0]];
+    let at = t + 1.1;
+    lines.forEach((ln, li) => {
+      const start = at, [ch] = chords[li];
+      ch.forEach((n, k) => tone(mtof(n), start, 5.2 * B, { type: "triangle", vol: .05, attack: .25, lp: 1300, detune: k % 2 ? 6 : -6 }));
+      if (li === 2) [41, 57, 60, 65].forEach((n, k) => tone(mtof(n), start + 4 * B, 3.4 * B, { type: "triangle", vol: .045, attack: .2, lp: 1300, detune: k % 2 ? 6 : -6 }));
+      for (let k = 0; k < ln.length; k += 2) { box(mtof(ln[k]), at, .13, sfxBus, 1.5); box(mtof(ln[k] - 12), at, .05, sfxBus, 1.2); at += ln[k + 1] * B; }
+      at += .25;
+    });
+    [72, 76, 79, 84].forEach((n, k) => box(mtof(n), at + k * .14, .08, sfxBus, 2.2));
+  }
+};
+function setMuted(m) {
+  muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : 1.7, ac.currentTime, .05);
+  const b = $("#muteBtn"); b.setAttribute("aria-pressed", String(m)); b.setAttribute("aria-label", m ? "Nyalakan suara" : "Matikan suara");
+  b.querySelector(".on").style.display = m ? "none" : ""; b.querySelector(".off").style.display = m ? "" : "none";
+}
+document.addEventListener("pointerdown", () => { if (ac && ac.state === "suspended") ac.resume(); }, true);
+document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (!muted) ac.resume(); });
+function startAudio() { ensureAudio(); }
+function confetti(el) {
+  if (REDUCED) return;
+  const cv = $("#confetti"), ctx = cv.getContext("2d"); cv.width = innerWidth; cv.height = innerHeight;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .35;
+  const cols = ["#d4506a", "#f2c14e", "#7fc4f0", "#4ea35a", "#ff93ab", "#fff"];
+  const ps = Array.from({ length: 150 }, () => ({ x: cx, y: cy, vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 3, w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  (function tick(now) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ps.forEach((p) => { p.vy += .28; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+    if (now - t0 < 3200) requestAnimationFrame(tick); else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
+}
+function showBridge(b) {
+  $("#brEyebrow").textContent = b.eyebrow; $("#brTitle").textContent = b.title; $("#brText").textContent = b.text; $("#brBtn").textContent = b.btn;
+  bridgeNext = b.next; $("#bridge").hidden = false; $("#brBtn").focus();
+}
+$("#brBtn").addEventListener("click", () => { $("#bridge").hidden = true; const n = bridgeNext; bridgeNext = null; if (n) n(); });
+function openSheet(no, chip, msg, after) {
+  cardOpen = true; sheetAfter = after || null;
+  $("#sheetNo").textContent = no; $("#sheetChip").textContent = chip || ""; $("#sheetMsg").textContent = msg;
+  $("#sheet").hidden = false; $("#sheetBtn").focus();
+}
+function closeCard() {
+  if (!cardOpen) return;
+  $("#sheet").hidden = true; cardOpen = false;
+  const a = sheetAfter; sheetAfter = null; if (a) a();
+}
+$("#sheetBtn").addEventListener("click", closeCard);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cardOpen) closeCard(); });
+
+/* ---------- 1. kue tampak atas ---------- */
+const cakewrap = $("#cakewrap"), cake = $("#cake"), cream = $("#cream"), spots = $("#spots"), spatula = $("#spatula");
+const CREAM = "#fff0ee";
+const SPOTS = { dollop: { n: 12, r: .86, off: -90, size: 12 }, berry: { n: 8, r: .53, off: -90, size: 11 }, candle: { n: 3, r: .2, off: -90, size: 9 } };
+const NEXT = { dollop: "berry", berry: "candle", candle: "light" };
+const SPOT_LABEL = { dollop: "Tempat krim hias", berry: "Tempat stroberi", candle: "Tempat lilin" };
+const ITEM = { dollop: '<i class="dollop"></i>', berry: '<i class="berry"></i>', candle: '<i class="candle"><u class="flame"></u></i>' };
+let cctx = null, cells = [], seen = new Set(), lastPt = null, cakePressed = false, tiers = 0;
+
+function initCake() {
+  cake.className = "cake"; $("#t2").classList.remove("in"); $("#t3").classList.remove("in"); $("#r2").classList.remove("in"); $("#r3").classList.remove("in");
+  cakewrap.classList.remove("away"); spots.innerHTML = ""; seen = new Set(); lastPt = null; tiers = 0;
+  const s = cake.clientWidth || 300, d = Math.min(window.devicePixelRatio || 1, 1.5), px = Math.round(s * d);
+  cream.width = cream.height = px;
+  cctx = cream.getContext("2d"); cctx.setTransform(px, 0, 0, px, 0, 0); cctx.clearRect(0, 0, 1, 1);
+  cells = []; const N = 14;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const x = (i + .5) / N, y = (j + .5) / N;
+    if (Math.hypot(x - .5, y - .5) < .48) cells.push([x, y, i * N + j]);
+  }
+  showScene("cake"); setLabel("Kue Ulang Tahun", "dihias untuk " + NAME);
+  setStage("place");
+}
+function moveIn(t, wrap, x, y, tx, ty) {
+  const r = wrap.getBoundingClientRect();
+  t.style.transform = "translate(" + (x - r.left) + "px," + (y - r.top) + "px) translate(" + tx + "," + ty + ")";
+}
+function placeTier() {
+  const parts = [[cake, null], [$("#t2"), $("#r2")], [$("#t3"), $("#r3")]];
+  const [el, ring] = parts[tiers]; el.classList.add("in"); if (ring) ring.classList.add("in");
+  tiers++; sfx.thud();
+  if (tiers >= 3) setStage("cream"); else $("#hint").textContent = PLACE_HINTS[tiers];
+}
+function brush(e) {
+  sfx.swish();
+  const r = cake.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  const from = lastPt || { x, y };
+  cctx.lineCap = "round"; cctx.lineWidth = .2; cctx.strokeStyle = CREAM;
+  cctx.beginPath(); cctx.moveTo(from.x, from.y); cctx.lineTo(x + .0001, y); cctx.stroke();
+  const steps = Math.max(1, Math.ceil(Math.hypot(x - from.x, y - from.y) / .04));
+  for (let k = 1; k <= steps; k++) {
+    const px = from.x + (x - from.x) * k / steps, py = from.y + (y - from.y) * k / steps;
+    for (const c of cells) if (Math.hypot(c[0] - px, c[1] - py) < .11) seen.add(c[2]);
+  }
+  lastPt = { x, y };
+  if (stage === "cream" && seen.size / cells.length >= .85) finishCream();
+}
+function finishCream() {
+  cctx.fillStyle = CREAM; cctx.beginPath(); cctx.arc(.5, .5, .5, 0, Math.PI * 2); cctx.fill();
+  cakePressed = false; spatula.classList.remove("show"); sfx.chime(1);
+  setStage("dollop"); showSpots("dollop");
+}
+function showSpots(kind) {
+  const c = SPOTS[kind];
+  for (let i = 0; i < c.n; i++) {
+    const a = (c.off + i * 360 / c.n) * Math.PI / 180;
+    const b = document.createElement("button"); b.type = "button"; b.className = "spot ghost k-" + kind;
+    b.style.left = 50 + c.r * 50 * Math.cos(a) + "%"; b.style.top = 50 + c.r * 50 * Math.sin(a) + "%"; b.style.width = c.size + "%";
+    b.setAttribute("aria-label", SPOT_LABEL[kind]);
+    b.addEventListener("click", () => spotClick(b, kind));
+    spots.appendChild(b);
+  }
+}
+function spotClick(b, kind) {
+  if (stage === kind && b.classList.contains("ghost")) {
+    b.classList.remove("ghost"); b.classList.add("done"); b.innerHTML = ITEM[kind];
+    sfx.pluck();
+    if ([...spots.querySelectorAll(".spot.k-" + kind)].every((x) => !x.classList.contains("ghost"))) {
+      setTimeout(() => { const n = NEXT[kind]; setStage(n); if (n !== "light") showSpots(n); }, 500);
+    }
+  } else if (stage === "light" && kind === "candle" && !b.classList.contains("lit")) {
+    b.classList.add("lit"); sfx.match();
+    if ([...spots.querySelectorAll(".spot.k-candle")].every((x) => x.classList.contains("lit"))) setTimeout(reveal, 600);
+  }
+}
+cakewrap.addEventListener("pointerdown", (e) => {
+  if (stage === "place") return placeTier();
+  if (stage === "cream") {
+    cakePressed = true; lastPt = null; try { cakewrap.setPointerCapture(e.pointerId); } catch (_) {}
+    brush(e); moveIn(spatula, cakewrap, e.clientX, e.clientY, "-6%", "-94%"); spatula.classList.add("show");
+  }
+});
+cakewrap.addEventListener("pointermove", (e) => {
+  if (stage !== "cream") return;
+  if (e.pointerType === "touch" && !cakePressed) return;
+  moveIn(spatula, cakewrap, e.clientX, e.clientY, "-6%", "-94%"); spatula.classList.add("show");
+  if (cakePressed) brush(e);
+});
+const endCake = () => { cakePressed = false; lastPt = null; spatula.classList.remove("show"); };
+cakewrap.addEventListener("pointerup", endCake);
+cakewrap.addEventListener("pointercancel", endCake);
+cakewrap.addEventListener("pointerleave", () => spatula.classList.remove("show"));
+cakewrap.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && stage === "place") { e.preventDefault(); placeTier(); } });
+
+/* ---------- 2. kue tampak samping ---------- */
+function buildSide() {
+  const T = [{ x: 60, y: 292, w: 280, h: 92 }, { x: 104, y: 214, w: 192, h: 78 }, { x: 144, y: 150, w: 112, h: 64 }];
+  let s = '<svg id="sideSvg" class="side" viewBox="0 0 400 440" role="img" aria-label="Kue ulang tahun bertingkat bertuliskan Selamat Ulang Tahun Sayang">';
+  s += '<defs><linearGradient id="sCr" x1="0" x2="1"><stop offset="0" stop-color="#ffd3dc"/><stop offset=".3" stop-color="#fff4f2"/><stop offset=".55" stop-color="#ffffff"/><stop offset=".8" stop-color="#fff0ee"/><stop offset="1" stop-color="#ffc9d5"/></linearGradient>' +
+    '<radialGradient id="sDol" cx=".4" cy=".35"><stop offset="0" stop-color="#ffc4d1"/><stop offset="1" stop-color="#ff8fa8"/></radialGradient>' +
+    '<radialGradient id="sBer" cx=".35" cy=".3"><stop offset="0" stop-color="#ff7b8b"/><stop offset="1" stop-color="#c91f3c"/></radialGradient>' +
+    '<radialGradient id="sGl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>';
+  /* bunting */
+  const cols = ["#f2c14e", "#d4506a", "#7fc4f0", "#4ea35a", "#ff93ab", "#f2c14e"], word = "SAYANG";
+  const P0 = [20, 30], P1 = [200, 92], P2 = [380, 30];
+  const bez = (t) => [(1 - t) * (1 - t) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0], (1 - t) * (1 - t) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1]];
+  s += '<path d="M20 30 Q200 92 380 30" fill="none" stroke="#b27a43" stroke-width="2"/>';
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = bez(.1 + i * .16);
+    s += '<g class="bunt"><g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"><path d="M-17 -2 L17 -2 L0 38Z" fill="' + cols[i] + '"/><text x="0" y="18" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" fill="#fff">' + word[i] + "</text></g></g>";
+  }
+  /* meja + piring */
+  s += '<ellipse cx="200" cy="410" rx="186" ry="16" fill="rgba(70,25,20,.25)"/><ellipse cx="200" cy="392" rx="180" ry="17" fill="#efe3d4"/><ellipse cx="200" cy="387" rx="180" ry="17" fill="#fffdf8"/>';
+  T.forEach((t, k) => {
+    const cx = t.x + t.w / 2, rx = t.w / 2, by = t.y + t.h;
+    s += '<rect x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '" fill="url(#sCr)"/><ellipse cx="' + cx + '" cy="' + by + '" rx="' + rx + '" ry="12" fill="url(#sCr)"/>';
+    s += '<ellipse cx="' + cx + '" cy="' + t.y + '" rx="' + rx + '" ry="12" fill="#fffafa" stroke="#f3c3cd" stroke-width="1.5"/>';
+    for (let x = t.x + 12; x <= t.x + t.w - 12; x += 20) {
+      const u = (x - cx) / rx, y = by + 12 * Math.sqrt(Math.max(0, 1 - u * u));
+      s += '<circle cx="' + x + '" cy="' + (y - 3).toFixed(1) + '" r="8" fill="url(#sDol)" stroke="#ff7f9a" stroke-width=".8"/>';
+    }
+  });
+  /* stroberi */
+  const berry = (x, y) => '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"><path d="M-8 -3 C-8 -12 8 -12 8 -3 C8 6 3 11 0 11 C-3 11 -8 6 -8 -3Z" fill="url(#sBer)"/><path d="M-5 -9 L0 -5 L5 -9 L0 -13Z" fill="#4ea35a"/><circle cx="-3" cy="0" r="1" fill="#ffe3a8"/><circle cx="3" cy="1" r="1" fill="#ffe3a8"/><circle cx="0" cy="5" r="1" fill="#ffe3a8"/></g>';
+  [[118, 8, 292, 12], [78, 6, 214, 12]].forEach(([rr, n, cy, ry]) => {
+    for (let i = 0; i < n; i++) {
+      const a = (20 + i * (140 / (n - 1))) * Math.PI / 180;
+      s += berry(200 + rr * Math.cos(a), cy + (ry * rr / (cy === 292 ? 140 : 96)) * Math.sin(a) + 2);
+    }
+  });
+  /* tulisan */
+  s += '<text x="200" y="334" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="32" fill="#b23a54" textLength="226" lengthAdjust="spacingAndGlyphs">Selamat Ulang Tahun</text>';
+  s += '<text x="190" y="368" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="36" fill="#b23a54" textLength="92" lengthAdjust="spacingAndGlyphs">Sayang</text>';
+  s += '<path d="M0 -6C-9 -16 -22 -2 0 14C22 -2 9 -16 0 -6Z" transform="translate(252 357) scale(.55)" fill="#d4506a"/>';
+  s += '<text x="200" y="266" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="40" fill="#b23a54">' + NAME + "</text>";
+  /* lilin */
+  [176, 200, 224].forEach((x, i) => {
+    s += '<rect x="' + (x - 3.5) + '" y="114" width="7" height="38" rx="2" fill="#fff" stroke="#9fd0ee" stroke-width="1"/><path d="M' + (x - 3.5) + ' 122 L' + (x + 3.5) + ' 118 M' + (x - 3.5) + ' 134 L' + (x + 3.5) + ' 130 M' + (x - 3.5) + ' 146 L' + (x + 3.5) + ' 142" stroke="#7fc4f0" stroke-width="3"/>';
+    s += '<circle class="fglow" cx="' + x + '" cy="104" r="24" fill="url(#sGl)"/><g transform="translate(' + x + ' 114)"><path class="flame" d="M0 0 C-7 -7 -6 -17 0 -26 C6 -17 7 -7 0 0Z" fill="#ffb62e"/><path class="flame" d="M0 -1 C-3 -5 -3 -10 0 -14 C3 -10 3 -5 0 -1Z" fill="#fff6c2"/></g>';
+    s += '<circle class="smoke" cx="' + x + '" cy="100" r="4" fill="#bbb"/>';
+  });
+  s += "</svg>";
+  $("#sideScene").innerHTML = s;
+}
+function reveal() {
+  setStage("reveal"); sfx.swell();
+  const sc = $("#sideScene"); sc.hidden = false; sc.classList.remove("enter"); void sc.offsetWidth; sc.classList.add("enter");
+  cakewrap.classList.add("away");
+  setTimeout(() => { $("#cakeScene").hidden = true; setStage("wish"); }, REDUCED ? 100 : 1700);
+}
+function blowOut() {
+  setStage("blow");
+  $("#sideSvg").classList.add("out");
+  confetti($("#sideSvg")); sfx.birthday();
+  setTimeout(() => showBridge({ eyebrow: "lilinnya sudah padam", title: BDAY_TITLE, text: BDAY_MSG, btn: "Lanjut ke roti kejutan", next: enterBread }), 1500);
+}
+
+/* ---------- 3. roti bulat ---------- */
+function buildCups() {
+  grid.innerHTML = ""; cups = [];
+  for (let i = 0; i < 9; i++) {
+    const el = document.createElement("div");
+    el.className = "cup"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Bola roti " + (i + 1));
+    const ball = document.createElement("div"); ball.className = "ball";
+    const fillEl = document.createElement("div"); fillEl.className = "fill"; fillEl.hidden = true;
+    ball.appendChild(fillEl); el.appendChild(ball); grid.appendChild(el);
+    const c = { i, el, ball, fillEl, fill: 0, filling: null, turns: 0, ready: false, popped: false, last: 0 };
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(c, "down"); } });
+    cups.push(c); render(c);
+  }
+}
+function render(c) {
+  c.ball.style.setProperty("--fill", c.fill);
+  c.ball.style.setProperty("--heat", c.turns / 2);
+  c.el.classList.toggle("ready", c.ready && !c.popped);
+}
+function cupAt(x, y, scale) {
+  for (const c of cups) {
+    const r = c.el.getBoundingClientRect();
+    if (Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) < (r.width / 2) * (scale || 1)) return c;
+  }
+  return null;
+}
+function act(c, kind) {
+  if (cardOpen || !c) return;
+  if (stage === "pour") {
+    if (c.fill >= 1) return;
+    c.fill = Math.min(1, c.fill + (kind === "down" ? .3 : .07)); render(c); sfx.pour();
+    if (cups.every((k) => k.fill >= 1)) { sfx.chime(0); setTimeout(() => setStage("fill"), 450); }
+  } else if (stage === "fill") {
+    if (c.filling || c.fill < 1) return;
+    c.filling = FILLINGS[fillCounter++ % 3];
+    c.fillEl.hidden = false; c.fillEl.className = "fill drop " + c.filling;
+    sfx.pluck();
+    if (cups.every((k) => k.filling)) setTimeout(() => { cups.forEach((k) => k.ball.classList.add("sealed")); setStage("bake"); }, 650);
+  } else if (stage === "bake") {
+    const now = performance.now();
+    if (c.ready || now - c.last < 650) return;
+    c.last = now; c.turns++;
+    c.ball.classList.remove("flip"); void c.ball.offsetWidth; c.ball.classList.add("flip");
+    sfx.flip();
+    if (c.turns >= 2) c.ready = true;
+    render(c);
+    if (cups.every((k) => k.ready)) setTimeout(() => { setStage("pop"); sfx.chime(2); }, 700);
+  } else if (stage === "pop") {
+    if (c.popped || !c.ready || kind !== "down") return;
+    popOut(c);
+  }
+}
+function popOut(c) {
+  c.popped = true; popped++;
+  c.ball.classList.remove("flip"); c.ball.classList.add("out"); render(c);
+  sfx.pop();
+  $("#count").textContent = "Pesan " + popped + "/9";
+  setTimeout(() => openSheet(popped + " dari 9", FILL_LABEL[c.filling], MESSAGES[popped - 1], () => {
+    if (popped >= 9) setTimeout(() => showBridge({ eyebrow: "roti bulatnya sudah habis", title: "Belum selesai, " + NAME, text: "Dapurnya masih hangat. Ada croissant isi yang harus digulung dulu.", btn: "Buat croissant", next: enterCro }), 300);
+  }), 450);
+}
+function inPan(e) { const r = pan.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }
+function showTool(e) {
+  const t = stage === "pour" ? pitcher : stage === "bake" ? pick : null;
+  pitcher.classList.remove("show"); pick.classList.remove("show");
+  if (!t || cardOpen || !inPan(e)) return;
+  if (e.pointerType === "touch" && !pressed) return;
+  const r = panwrap.getBoundingClientRect();
+  t.style.transform = t === pick ? "translate(" + (e.clientX - r.left) + "px," + (e.clientY - r.top) + "px)" : "translate(" + (e.clientX - r.left) + "px," + (e.clientY - r.top) + "px) translate(-70%,-85%)";
+  t.classList.add("show"); pitcher.classList.toggle("pouring", pressed);
+}
+pan.addEventListener("pointerdown", (e) => {
+  if (!["pour", "fill", "bake", "pop"].includes(stage)) return;
+  pressed = true; try { pan.setPointerCapture(e.pointerId); } catch (_) {}
+  act(cupAt(e.clientX, e.clientY, stage === "pour" ? 1.1 : 1), "down"); showTool(e);
+});
+pan.addEventListener("pointermove", (e) => {
+  showTool(e);
+  if (!pressed) return;
+  if (stage === "pour") act(cupAt(e.clientX, e.clientY, 1.05), "move");
+  else if (stage === "bake") act(cupAt(e.clientX, e.clientY, 1), "move");
+});
+function release() { pressed = false; pitcher.classList.remove("pouring"); }
+pan.addEventListener("pointerup", (e) => { release(); if (e.pointerType === "touch") { pitcher.classList.remove("show"); pick.classList.remove("show"); } });
+pan.addEventListener("pointercancel", () => { release(); pitcher.classList.remove("show"); pick.classList.remove("show"); });
+pan.addEventListener("pointerleave", () => { pitcher.classList.remove("show"); pick.classList.remove("show"); });
+
+function enterBread() {
+  popped = 0; fillCounter = 0; $("#count").textContent = "Pesan 0/9";
+  buildCups(); showScene("bread"); setLabel("Roti Bulat Malam Ini", "dipanggang untuk " + NAME); setStage("pour");
+}
+
+/* ---------- 4. croissant ---------- */
+const CRO_FILLS = ["cokelat", "stroberi", "pistachio"];
+let pieces = [], cfillCounter = 0;
+function croShape(fill, stroke) {
+  const seg = [[7, 55, 4.5, 9, -62], [93, 55, 4.5, 9, 62], [16, 45, 7.5, 15, -50], [84, 45, 7.5, 15, 50], [31, 33, 11.5, 19, -26], [69, 33, 11.5, 19, 26], [50, 27, 16, 23, 0]];
+  return seg.map(([cx, cy, rx, ry, r]) => '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + r + " " + cx + " " + cy + ')" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.3"/>').join("");
+}
+function buildCro() {
+  const g = $("#cgrid"); g.innerHTML = ""; pieces = [];
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement("div"); el.className = "piece"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Croissant " + (i + 1));
+    el.innerHTML = '<svg viewBox="0 0 100 62"><g class="tri"><polygon points="50,3 96,58 4,58" fill="#f1dcae" stroke="#d3b070" stroke-width="1.5" stroke-linejoin="round"/><polygon points="50,14 82,52 18,52" fill="none" stroke="#e1c88f" stroke-width="1"/><circle class="fc" cx="50" cy="40" r="9" fill="transparent"/></g>' +
+      '<g class="cro"><g>' + croShape("url(#cro-pale)", "rgba(140,90,30,.45)") + '</g><g class="gold">' + croShape("url(#cro-gold)", "rgba(110,55,15,.5)") + "</g></g></svg>";
+    g.appendChild(el);
+    const p = { i, el, filling: null, rolled: false, ready: false, popped: false, fc: el.querySelector(".fc"), svg: el.querySelector("svg") };
+    const go = () => cact(p);
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); go(); });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    pieces.push(p);
+  }
+}
+function cact(p) {
+  if (cardOpen) return;
+  if (stage === "cfill") {
+    if (p.filling) return;
+    p.filling = CRO_FILLS[cfillCounter++ % 3]; p.fc.setAttribute("fill", "url(#fg-" + p.filling + ")"); p.el.classList.add("filled");
+    sfx.pluck();
+    if (pieces.every((x) => x.filling)) setTimeout(() => setStage("croll"), 600);
+  } else if (stage === "croll") {
+    if (p.rolled) return;
+    p.rolled = true; p.el.classList.add("rolled"); sfx.roll();
+    if (pieces.every((x) => x.rolled)) setTimeout(() => setStage("coven"), 700);
+  } else if (stage === "cpop") {
+    if (!p.ready || p.popped) return;
+    p.popped = true; cpopped++; p.el.classList.remove("ready"); p.el.classList.add("out");
+    sfx.pop();
+    $("#count").textContent = "Pesan " + cpopped + "/6";
+    setTimeout(() => openSheet(cpopped + " dari 6", FILL_LABEL[p.filling], CRO_MESSAGES[cpopped - 1], () => {
+      if (cpopped >= 6) setTimeout(() => showBridge({ eyebrow: "croissantnya sudah habis", title: "Ada bingkisan untukmu", text: "Di dalamnya ada satu benda kecil. Buka pelan-pelan ya.", btn: "Lihat bingkisannya", next: enterGift }), 300);
+    }), 450);
+  }
+}
+function bakeCro() {
+  setStage("cbake"); $("#tray").classList.add("baking"); sfx.oven(REDUCED ? 1 : 3.2);
+  pieces.forEach((p) => p.svg.style.setProperty("--heat", 1));
+  setTimeout(() => { $("#tray").classList.remove("baking"); pieces.forEach((p) => { p.ready = true; p.el.classList.add("ready"); }); setStage("cpop"); sfx.ding(); }, REDUCED ? 600 : 3300);
+}
+function enterCro() {
+  cpopped = 0; cfillCounter = 0; $("#count").textContent = "Pesan 0/6";
+  buildCro(); showScene("cro"); setLabel("Croissant Spesial", "digulung untuk " + NAME); setStage("cfill");
+}
+
+/* ---------- 5. bingkisan ---------- */
+function buildGift() {
+  let s = '<svg id="giftSvg" class="gift" viewBox="0 0 400 400" role="button" tabindex="0" aria-label="Bingkisan berpita">';
+  s += '<defs><linearGradient id="gBox" x1="0" x2="1"><stop offset="0" stop-color="#c24560"/><stop offset=".5" stop-color="#ee7d94"/><stop offset="1" stop-color="#b93c57"/></linearGradient>' +
+    '<linearGradient id="gLid" x1="0" x2="1"><stop offset="0" stop-color="#b93c57"/><stop offset=".5" stop-color="#e2657f"/><stop offset="1" stop-color="#ab3350"/></linearGradient>' +
+    '<linearGradient id="gRib" x1="0" x2="1"><stop offset="0" stop-color="#ffe0e6"/><stop offset=".5" stop-color="#fffaf8"/><stop offset="1" stop-color="#ffe0e6"/></linearGradient>' +
+    '<radialGradient id="gGlow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="gRose" cx=".4" cy=".35"><stop offset="0" stop-color="#ff8aa0"/><stop offset="1" stop-color="#b8203e"/></radialGradient></defs>';
+  s += '<ellipse cx="200" cy="360" rx="160" ry="15" fill="rgba(70,25,20,.25)"/>';
+  s += '<circle class="glow" cx="200" cy="190" r="170" fill="url(#gGlow)"/>';
+  /* benda: kubah kaca berisi mawar */
+  s += '<g class="item"><ellipse cx="200" cy="212" rx="72" ry="9" fill="#c9a46a"/><ellipse cx="200" cy="210" rx="72" ry="8" fill="#e3c58a"/>' +
+    '<path d="M200 211 L200 176" stroke="#3f8a4a" stroke-width="4" stroke-linecap="round"/><path d="M200 198 q-22 -2 -27 -20 q21 0 27 20Z" fill="#4ea35a"/><path d="M200 192 q22 -2 27 -20 q-21 0 -27 20Z" fill="#43924f"/>' +
+    '<g class="rose">' + [0, 72, 144, 216, 288].map((a) => '<ellipse cx="200" cy="160" rx="10" ry="15" transform="rotate(' + a + ' 200 172)" fill="#e0516f" stroke="#a82643" stroke-width=".8"/>').join("") +
+    '<circle cx="200" cy="172" r="12" fill="url(#gRose)"/><path d="M194 172 q6 -10 12 0 q-4 8 -12 2" fill="none" stroke="#8e1a36" stroke-width="1.6" stroke-linecap="round"/></g>' +
+    '<path d="M128 211 C128 96 272 96 272 211 Z" fill="rgba(220,240,255,.2)" stroke="rgba(255,255,255,.75)" stroke-width="2.5"/><path d="M146 186 C148 150 168 128 192 122" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="4" stroke-linecap="round"/></g>';
+  /* kotak */
+  s += '<rect x="90" y="212" width="220" height="142" rx="8" fill="url(#gBox)"/><rect x="187" y="212" width="26" height="142" fill="url(#gRib)"/><rect x="90" y="212" width="220" height="10" fill="rgba(0,0,0,.12)"/>';
+  s += '<g class="lid"><rect x="78" y="168" width="244" height="50" rx="8" fill="url(#gLid)"/><rect x="187" y="168" width="26" height="50" fill="url(#gRib)"/>' +
+    '<g class="bow"><path d="M196 172 L172 214 L190 208 L198 190Z" fill="#fff1f3" stroke="#f0c4cc" stroke-width="1.5"/><path d="M204 172 L228 214 L210 208 L202 190Z" fill="#fff1f3" stroke="#f0c4cc" stroke-width="1.5"/>' +
+    '<ellipse cx="170" cy="156" rx="32" ry="17" transform="rotate(-24 170 156)" fill="#fff6f4" stroke="#f0c4cc" stroke-width="2"/><ellipse cx="170" cy="156" rx="18" ry="8" transform="rotate(-24 170 156)" fill="#ffe0e6"/>' +
+    '<ellipse cx="230" cy="156" rx="32" ry="17" transform="rotate(24 230 156)" fill="#fff6f4" stroke="#f0c4cc" stroke-width="2"/><ellipse cx="230" cy="156" rx="18" ry="8" transform="rotate(24 230 156)" fill="#ffe0e6"/>' +
+    '<circle cx="200" cy="166" r="11" fill="#ffe0e6" stroke="#f0c4cc" stroke-width="2"/></g></g>';
+  /* kilau */
+  [[104, 130, .0], [300, 120, .4], [70, 220, .8], [336, 230, 1.1], [150, 70, .6], [262, 60, 1.3]].forEach(([x, y, d]) => {
+    s += '<path class="spark" style="--d:' + d + '" d="M0 -10 L2.5 -2.5 L10 0 L2.5 2.5 L0 10 L-2.5 2.5 L-10 0 L-2.5 -2.5Z" transform="translate(' + x + ' ' + y + ')" fill="#ffe08a"/>';
+  });
+  s += "</svg>";
+  $("#giftScene").innerHTML = s;
+  const svg = $("#giftSvg");
+  svg.addEventListener("click", openGift);
+  svg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGift(); } });
+}
+function openGift() {
+  if (stage !== "gopen") return;
+  setStage("gview"); $("#hint").textContent = ""; $("#actBtn").hidden = true;
+  $("#giftSvg").classList.add("opened"); sfx.giftOpen(); setTimeout(() => sfx.bloom(), 2600);
+  setTimeout(() => { $("#hint").textContent = HINTS.gview; $("#actBtn").hidden = false; }, REDUCED ? 200 : 3600);
+}
+function enterGift() { buildGift(); showScene("gift"); setLabel("Bingkisan Kecil", "dari aku untuk " + NAME); setStage("gopen"); }
+function showLetter() {
+  sfx.page();
+  $("#letTitle").textContent = LETTER_TITLE;
+  $("#letBody").innerHTML = LETTER.map((t) => "<p></p>").join("");
+  [...$("#letBody").children].forEach((p, i) => (p.textContent = LETTER[i]));
+  $("#letSign").textContent = "— " + LETTER_SIGN;
+  setStage("gread"); $("#letter").hidden = false; $("#letBtn").focus();
+}
+function showEnding() {
+  $("#letter").hidden = true;
+  $("#endBig").textContent = END_BIG; $("#endBig2").textContent = END_BIG2; $("#endSub").textContent = END_SUB;
+  const h = $("#hearts"); h.innerHTML = "";
+  for (let i = 0; i < 26; i++) {
+    const sp = document.createElement("span"); sp.textContent = "♥";
+    sp.style.left = Math.random() * 100 + "%"; sp.style.fontSize = 14 + Math.random() * 26 + "px";
+    sp.style.animationDuration = 7 + Math.random() * 7 + "s"; sp.style.animationDelay = Math.random() * 8 + "s";
+    h.appendChild(sp);
+  }
+  $("#ending").hidden = false; sfx.ending();
+  $("#recapBtn").focus();
+}
+$("#letBtn").addEventListener("click", showEnding);
+$("#recapBtn").addEventListener("click", () => {
+  const ul = $("#all"); ul.innerHTML = "";
+  MESSAGES.concat(CRO_MESSAGES).forEach((m) => { const li = document.createElement("li"); li.textContent = m; ul.appendChild(li); });
+  $("#recap").hidden = false; $("#recClose").focus();
+});
+$("#recClose").addEventListener("click", () => { $("#recap").hidden = true; });
+function resetAll() {
+  ["ending", "recap", "letter", "bridge", "sheet"].forEach((id) => { $("#" + id).hidden = true; });
+  cardOpen = false; popped = 0; cpopped = 0; fillCounter = 0; cfillCounter = 0;
+  buildCups(); buildCro(); buildGift(); buildSide(); initCake();
+}
+$("#againBtn").addEventListener("click", resetAll);
+$("#muteBtn").addEventListener("click", () => { ensureAudio(); setMuted(!muted); });
+
+$("#actBtn").addEventListener("click", () => {
+  if (stage === "wish") blowOut();
+  else if (stage === "coven") bakeCro();
+  else if (stage === "gview") showLetter();
+});
+$("#startBtn").addEventListener("click", () => { $("#intro").hidden = true; startAudio(); sfx.chime(0); initCake(); });
+
+buildCups(); buildCro(); buildGift(); buildSide(); initCake();
+</script>
