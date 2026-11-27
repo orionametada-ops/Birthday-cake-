@@ -1,8 +1,18 @@
-<title>Roti Bulat untuk Nara</title>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Birthday Cake Nara</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@500;700&display=swap">
 <style>
+/* dasar untuk file mandiri */
+html { -webkit-text-size-adjust: 100%; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
 /* Konsep: meja dapur bergaris merah muda. Kue bertingkat, roti bulat, croissant, lalu bingkisan, satu per satu.
    Tampilan tunggal (hangat) dengan sengaja, jadi semua warna ditulis eksplisit lewat token. */
 :root {
@@ -246,6 +256,9 @@ body {
   .ball.out, .piece.out { animation: none; opacity: 0; }
 }
 </style>
+</head>
+<body>
+
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -1029,3 +1042,6 @@ $("#startBtn").addEventListener("click", () => { $("#intro").hidden = true; star
 
 buildCups(); buildCro(); buildGift(); buildSide(); initCake();
 </script>
+
+</body>
+</html>
